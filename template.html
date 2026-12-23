@@ -603,16 +603,17 @@
             console.log('✅ Фоновое обновление кэша завершено');
         }
 
-        // Функция, которая находит все "сломанные" картинки и пробует загрузить их заново
+        // Функция, которая находит реально "сломанные" картинки (загрузка завершилась ошибкой) и пробует загрузить их заново
         function retryFailedImages() {
             console.log("Восстановление отображения картинок...");
             const images = document.querySelectorAll('img.product-img');
             images.forEach(img => {
-                // Если картинка не прогрузилась (естественный размер 0)
-                if (!img.complete || img.naturalWidth === 0) {
+                // complete === true и naturalWidth === 0 — загрузка завершилась ошибкой.
+                // Ещё не загруженные lazy-картинки (complete === false) не трогаем.
+                if (img.complete && img.naturalWidth === 0) {
                     const originalSrc = img.getAttribute('src');
                     if (originalSrc) {
-                        // Перезаписываем src тем же значением, чтобы SW отдал файл из кэша
+                        // Перезаписываем src тем же значением, чтобы браузер запросил картинку заново (через SW)
                         img.removeAttribute('src');
                         img.src = originalSrc;
                     }
