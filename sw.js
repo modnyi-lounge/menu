@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   // СТРАТЕГИЯ ДЛЯ КАРТИНОК И РЕСУРСОВ (Cache First, but update)
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
+      if (cachedResponse && cachedResponse.status === 200) {
         return cachedResponse; // Мгновенно отдаем из кэша
       }
       return fetch(event.request).then((networkResponse) => {
