@@ -592,7 +592,7 @@
                     const isCached = await cache.match(url);
                     if (!isCached) {
                         const response = await fetchWithTimeout(url, 5000);
-                        if (response && response.ok) {
+                        if (response && response.status === 200) {
                             await cache.put(url, response);
                         }
                     }
