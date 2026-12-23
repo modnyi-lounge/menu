@@ -628,6 +628,8 @@
                 navigator.serviceWorker.register('./sw.js')
                     .then(() => console.log("SW готов"))
                     .catch(err => console.log("Ошибка SW", err));
+                // Новый SW активировался и взял управление — сразу пробуем восстановить сломанные картинки
+                navigator.serviceWorker.addEventListener('controllerchange', retryFailedImages);
             }
             // Запускаем фоновую выкачку картинок через 2 секунды
             // (чтобы не мешать пользователю в первое время)
