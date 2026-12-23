@@ -65,10 +65,9 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
       })
-      .catch(() => {
-          // Возвращаем пустой ответ со статусом 204 (No Content)
-          // Это легальный "успешный" статус, который не красит консоль в красный
-          return new Response(null, { status: 204 }); 
+      .catch((err) => {
+          console.warn('SW fetch failed:', event.request.url, err);
+          return Response.error();
       });
     })
   );
