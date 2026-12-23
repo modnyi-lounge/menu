@@ -590,9 +590,9 @@
                 try {
                     // Проверяем, нет ли уже этого в кэше, чтобы не качать дважды
                     const isCached = await cache.match(url);
-                    if (!isCached) {
-                        const response = await fetchWithTimeout(url, 15000);
-                        if (response && response.ok) {
+                    if (!isCached || isCached.status !== 200) {
+                        const response = await fetchWithTimeout(url, 5000);
+                        if (response && response.status === 200) {
                             await cache.put(url, response);
                         }
                     }
