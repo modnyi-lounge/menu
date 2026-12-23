@@ -31,27 +31,36 @@ self.addEventListener('activate', (event) => {
 
 // 2. Стратегия перехвата запросов
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
 
   // СТРАТЕГИЯ ДЛЯ HTML (Network First)
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          // Если сеть есть, сохраняем свежий HTML в кэш
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          // Если сеть есть и ответ успешный, сохраняем свежий HTML в кэш
+          if (response.status === 200) {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME)
+                .then((cache) => cache.put(event.request, copy))
+                .catch((err) => console.warn('SW cache.put failed:', event.request.url, err))
+            );
+          }
           return response;
         })
-        .catch(() => {
-          // Если сети нет, отдаем из кэша
-          return caches.match(event.request);
+        .catch(async () => {
+          // Если сети нет, отдаем из кэша: сначала точный URL, затем index.html / корень
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match(event.request))
+            || (await cache.match('./index.html'))
+            || (await cache.match('./'))
+            || Response.error();
         })
     );
     return;
   }
 
-  // СТРАТЕГИЯ ДЛЯ КАРТИНОК И РЕСУРСОВ (Cache First, but update)
+  // СТРАТЕГИЯ ДЛЯ КАРТИНОК И РЕСУРСОВ
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse && cachedResponse.status === 200) {
@@ -61,7 +70,11 @@ self.addEventListener('fetch', (event) => {
           // Сохраняем ТОЛЬКО если статус 200 (OK)
           if (networkResponse.status === 200) {
               const responseClone = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+              event.waitUntil(
+                caches.open(CACHE_NAME)
+                  .then((cache) => cache.put(event.request, responseClone))
+                  .catch((err) => console.warn('SW cache.put failed:', event.request.url, err))
+              );
           }
           return networkResponse;
       })
